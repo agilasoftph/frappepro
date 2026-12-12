@@ -33,7 +33,7 @@ def validate_group(group) -> None:
 	try:
 		members = prepare_members(_child_dicts(group, "members"))
 		raw_rules = _child_dicts(group, "rules")
-		rules = prepare_rules(raw_rules, _tree_doctypes(raw_rules))
+		rules = prepare_rules(raw_rules, tree_doctypes(raw_rules))
 		group.group_name = clean_group_name(group.group_name)
 	except PermissionSetupError as error:
 		frappe.throw(str(error))
@@ -54,7 +54,7 @@ def sync_group(group) -> dict[str, int]:
 	try:
 		members = prepare_members(_child_dicts(group, "members"))
 		raw_rules = _child_dicts(group, "rules")
-		rules = prepare_rules(raw_rules, _tree_doctypes(raw_rules))
+		rules = prepare_rules(raw_rules, tree_doctypes(raw_rules))
 	except PermissionSetupError as error:
 		frappe.throw(str(error))
 	_assert_documents_exist(members, rules)
@@ -176,8 +176,9 @@ def _child_dicts(group, fieldname: str) -> list[dict]:
 	return rows
 
 
-def _tree_doctypes(rules: list[dict]) -> set[str]:
-	names = {cstr(rule.get("reference_doctype")) for rule in rules if rule.get("reference_doctype")}
+def tree_doctypes(rules: list[dict]) -> set[str]:
+	names = {clean_text(rule.get("reference_doctype")) for rule in rules or [] if isinstance(rule, dict)}
+	names.discard("")
 	if not names:
 		return set()
 	rows = frappe.get_all("DocType", filters={"name": ["in", list(names)], "is_tree": 1}, pluck="name")
