@@ -28,7 +28,7 @@ from frappehero.permission_studio.queries import (
 	preview_access,
 	value_labels,
 )
-from frappehero.permission_studio.sync import sync_group
+from frappehero.permission_studio.sync import sync_group, tree_doctypes
 
 
 def has_app_permission() -> bool:
@@ -62,7 +62,8 @@ def save_group(payload: str | dict) -> dict:
 	try:
 		group_name = clean_group_name(data.get("group_name") or data.get("name"))
 		members = prepare_members(data.get("members"))
-		rules = prepare_rules(data.get("rules"))
+		raw_rules = data.get("rules") or []
+		rules = prepare_rules(raw_rules, tree_doctypes(raw_rules))
 	except PermissionSetupError as error:
 		frappe.throw(str(error))
 
@@ -151,7 +152,8 @@ def preview(payload: str | dict) -> list[dict]:
 	data = _parse(payload)
 	try:
 		members = prepare_members(data.get("members"))
-		rules = prepare_rules(data.get("rules"))
+		raw_rules = data.get("rules") or []
+		rules = prepare_rules(raw_rules, tree_doctypes(raw_rules))
 	except PermissionSetupError as error:
 		frappe.throw(str(error))
 	return preview_access(
